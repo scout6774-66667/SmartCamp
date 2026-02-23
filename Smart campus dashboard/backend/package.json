@@ -1,0 +1,18 @@
+{
+  "name": "smartcampus-upi-backend",
+  "version": "1.0.0",
+  "description": "UPI Payment Gateway for SmartCampus Pro",
+  "main": "upi.js",
+  "scripts": {
+    "start": "node upi.js",
+    "dev": "node upi.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "qrcode": "^1.5.3",
+    "cors": "^2.8.5"
+  },
+  "keywords": ["upi", "payment", "qrcode"],
+  "author": "SmartCampus",
+  "license": "MIT"
+}

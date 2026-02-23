@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="SmartCampus — AI-powered campus analytics: footfall, water, waste, occupancy &amp; predictive maintenance in one dashboard.">
+  <meta name="theme-color" content="#0C1A2E">
+  <meta name="color-scheme" content="dark light">
+  <title>SmartCampus — Intelligent Analytics Platform</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ── inline micro-overrides for Remix icons in sidebar ── */
+    .sb-item .ri {
+      font-size: 16px;
+      width: 18px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* Glowing stat card accent on hover built on top of stylesheet */
+    .stat-card:hover .stat-ico {
+      transform: scale(1.08);
+      transition: transform .22s cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    /* Subtle card shimmer effect */
+    @keyframes shimmer {
+      0% {
+        background-position: -400px 0;
+      }
+
+      100% {
+        background-position: 400px 0;
+      }
+    }
+
+    .loading-bar {
+      background: linear-gradient(90deg, var(--bdr) 25%, var(--s2) 50%, var(--bdr) 75%);
+      background-size: 800px 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    
+    /* Additional toast message on init */
+    .toast-wrap .toast:first-child {
+      animation: fadeUp .3s cubic-bezier(.34, 1.56, .64, 1);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOGIN OVERLAY -->
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-container">
+      <div class="login-brand">
+        <span class="login-icon">🏛️</span>
+        <h1>SmartCampus</h1>
+        <p>Intelligent Analytics Platform</p>
+      </div>
+      <p class="login-subtitle">Login to access your dashboard</p>
+      
+      <div class="login-form">
+        <div class="login-field">
+          <label>Email</label>
+          <input type="email" id="loginEmail" class="login-input" placeholder="Enter email">
+        </div>
+        <div class="login-field" style="position:relative;">
+          <label>Password</label>
+          <input type="password" id="loginPassword" class="login-input" placeholder="Enter password">
+          <span class="login-show-btn" onclick="toggleLoginPassword()">Show</span>
+        </div>
+        <button class="login-btn" onclick="loginUser(event)">
+          Login
+        </button>
+        <div class="login-loading" id="loginLoading">
+          <div class="login-spinner"></div>
+          <p>Authenticating...</p>
+        </div>
+        <p id="loginMsg" class="login-msg">Invalid credentials!</p>
+      </div>
+      
+      <p class="login-hint">Demo: admin@smart.com / 12345</p>
+    </div>
+  </div>
+
+  <!-- SIDEBAR OVERLAY -->
+  <div class="sidebar-overlay" id="sbOverlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-mark"><i class="ri-building-2-fill" style="color:#fff;font-size:20px"></i></div>
+      <div class="sb-txt">Smart<span>Campus</span></div>
+    </div>
+    <div class="sb-user">
+      <div class="sb-av">AD</div>
+      <div style="flex:1;min-width:0">
+        <div class="sb-un">Admin User</div>
+        <div class="sb-ur">Campus Administrator</div>
+      </div>
+      <div class="sb-udot"></div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Overview</div>
+      <div class="sb-item active" onclick="navTo('overview',this)">
+        <i class="ri ri-dashboard-3-line"></i>Dashboard
+      </div>
+      <div class="sb-item" onclick="navTo('overview',this)">
+        <i class="ri ri-bar-chart-box-line"></i>Analytics
+      </div>
+      <div class="sb-item" onclick="openModal('reportModal')">
+        <i class="ri ri-file-chart-line"></i>Reports<span class="sb-badge">3</span>
+      </div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Modules</div>
+      <div class="sb-item" onclick="switchTab('footfall',this)">
+        <i class="ri ri-walk-line"></i>Footfall
+      </div>
+      <div class="sb-item" onclick="switchTab('waste',this)">
+        <i class="ri ri-delete-bin-5-line"></i>Waste Mgmt
+      </div>
+      <div class="sb-item" onclick="switchTab('water',this)">
+        <i class="ri ri-drop-line"></i>Water Usage
+      </div>
+      <div class="sb-item" onclick="switchTab('occupancy',this)">
+        <i class="ri ri-building-4-line"></i>Occupancy
+      </div>
+      <div class="sb-item" onclick="switchTab('maintenance',this)">
+        <i class="ri ri-tools-line"></i>Maintenance<span class="sb-badge" id="maintBadge">2</span>
+      </div>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">System</div>
+      <div class="sb-item" onclick="switchTab('pipeline',this)">
+        <i class="ri ri-flow-chart"></i>Pipeline
+      </div>
+      <div class="sb-item" onclick="openModal('alertsModal')">
+        <i class="ri ri-notification-3-line"></i>Alerts
+      </div>
+      <div class="sb-item" onclick="openModal('settingsModal')">
+        <i class="ri ri-settings-4-line"></i>Settings
+      </div>
+      <div class="sb-item" onclick="logout()">
+        <i class="ri ri-logout-box-r-line"></i>Logout
+      </div>
+    </div>
+    <div class="sb-bottom">
+      <div class="sb-up">
+        <p>Upgrade to <strong>Pro</strong> for live CCTV analytics &amp; advanced AI models.</p>
+        <button id="upgradeProBtn" class="upgrade-btn">🚀 Upgrade to Pro</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="hamburger" id="hamburger" onclick="toggleSidebar()">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="tb-left">
+          <h1 id="pageTitle">Command Dashboard</h1>
+          <p id="pageSub">Platform › Analytics › Overview</p>
+        </div>
+      </div>
+      <div class="tb-right">
+        <div class="live-chip"><span class="live-dot"></span>All systems live</div>
+        <div class="search-wrap">
+          <i class="ri ri-search-2-line search-ico" style="font-size:15px"></i>
+<input class="search-input" id="searchInput" placeholder="Search modules..." title="Search modules" oninput="doSearch(this.value)">
+          <div class="search-results" id="searchResults"></div>
+        </div>
+        <div class="tb-btn" id="notif-btn" onclick="toggleNotif()" title="Notifications">
+          <i class="ri ri-notification-3-line"></i>
+          <span class="tb-badge" id="notifCount">3</span>
+        </div>
+        <div class="tb-btn" onclick="openModal('reportModal')" title="Generate Report">
+          <i class="ri ri-file-download-line"></i>
+        </div>
+        <div class="tb-btn" onclick="openModal('settingsModal')" title="Settings" style="display:flex">
+          <i class="ri ri-settings-4-line"></i>
+        </div>
+        <div class="tb-av" onclick="openModal('settingsModal')" title="Admin User">AD</div>
+      </div>
+    </header>
+
+    <div class="content" id="mainContent">
+
+      <!-- REFRESH BANNER -->
+      <div class="alert-banner">
+        <span>📡 Last synced: <strong id="syncTime">—</strong> · Auto-refresh every 30s</span>
+        <button class="refresh-btn" id="rfBtn" onclick="doRefresh()">↻ Refresh Now</button>
+      </div>
+
+      <!-- PAGE TABS -->
+      <div class="page-tabs">
+        <div class="page-tab active" onclick="switchTab('overview',null,this)">📊 Overview</div>
+        <div class="page-tab" onclick="switchTab('footfall',null,this)">👣 Footfall</div>
+        <div class="page-tab" onclick="switchTab('waste',null,this)">🗑️ Waste</div>
+        <div class="page-tab" onclick="switchTab('water',null,this)">💧 Water</div>
+        <div class="page-tab" onclick="switchTab('occupancy',null,this)">🏛️ Occupancy</div>
+        <div class="page-tab" onclick="switchTab('maintenance',null,this)">⚙️ Maintenance</div>
+        <div class="page-tab" onclick="switchTab('pipeline',null,this)">⚡ Pipeline</div>
+      </div>
+
+      <!-- ══ OVERVIEW PANEL ══ -->
+      <div class="tab-panel active" id="panel-overview">
+        <div class="sec-row">
+          <div class="sec-h">📊 Live Campus Metrics</div>
+          <div class="sec-link" onclick="openModal('metricsModal')">Configure →</div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card fu d1" onclick="switchTab('footfall')">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--bl)">👣</div>
+              <div class="stat-chip cu" id="chip-footfall">↑ 12.4%</div>
+            </div>
+            <div class="stat-val" id="sv-footfall">5,699</div>
+            <div class="stat-lbl">Total Footfall Today</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:linear-gradient(90deg,#3B82F6,#60A5FA)" data-w="72"></div>
+            </div>
+          </div>
+          <div class="stat-card fu d2" onclick="switchTab('waste')">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--al)">🗑️</div>
+              <div class="stat-chip cw" id="chip-waste">⚠ Critical</div>
+            </div>
+            <div class="stat-val" id="sv-waste">14</div>
+            <div class="stat-lbl">Bins Near Capacity (80%+)</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:linear-gradient(90deg,#F79009,#FCD34D)" data-w="56"></div>
+            </div>
+          </div>
+          <div class="stat-card fu d3" onclick="switchTab('water')">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--cl)">💧</div>
+              <div class="stat-chip cu" id="chip-water">↓ 5.1%</div>
+            </div>
+            <div class="stat-val" id="sv-water">87.4k L</div>
+            <div class="stat-lbl">Water Usage Today</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:linear-gradient(90deg,#0BA5EC,#38BDF8)" data-w="64"></div>
+            </div>
+          </div>
+          <div class="stat-card fu d4" onclick="switchTab('maintenance')">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--rl)">⚙️</div>
+              <div class="stat-chip cd" id="chip-maint">2 Alerts</div>
+            </div>
+            <div class="stat-val" id="sv-maint">2</div>
+            <div class="stat-lbl">Equipment Anomalies</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:linear-gradient(90deg,#F04438,#FB7185)" data-w="20"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sec-row">
+          <div class="sec-h">🧩 Analytics Modules</div>
+          <div class="sec-link" onclick="showToast('📦 All 6 modules active','#12B76A')">View All →</div>
+        </div>
+        <div class="g3 fu d1">
+          <div class="mod-card" onclick="switchTab('footfall')">
+            <div class="mod-ico" style="background:var(--bl)">👣</div>
+            <div class="mod-name">Footfall &amp; Mobility</div>
+            <div class="mod-desc">YOLOv8 people detection, DeepSORT tracking, congestion heatmaps &amp; entry/exit
+              counts via RTSP.</div>
+            <div class="mod-foot">
+              <div class="ms ms-l"><span class="ms-dot"></span>Live</div>
+              <div class="mod-metric" id="mm-footfall">5,699 today</div>
+            </div>
+          </div>
+          <div class="mod-card" onclick="switchTab('waste')">
+            <div class="mod-ico" style="background:var(--gl)">🗑️</div>
+            <div class="mod-name">Waste Management</div>
+            <div class="mod-desc">CNN fill-level classification, overflow regression prediction, optimized pickup
+              scheduling.</div>
+            <div class="mod-foot">
+              <div class="ms ms-r"><span class="ms-dot"></span>Running</div>
+              <div class="mod-metric" id="mm-waste">14 bins &gt;80%</div>
+            </div>
+          </div>
+          <div class="mod-card" onclick="switchTab('water')">
+            <div class="mod-ico" style="background:var(--al)">💧</div>
+            <div class="mod-name">Water Analytics</div>
+            <div class="mod-desc">ARIMA &amp; LSTM demand forecasting, Isolation Forest leakage detection, building
+              consumption.</div>
+            <div class="mod-foot">
+              <div class="ms ms-l"><span class="ms-dot"></span>Live</div>
+              <div class="mod-metric">87.4k L/day</div>
+            </div>
+          </div>
+          <div class="mod-card" onclick="switchTab('occupancy')">
+            <div class="mod-ico" style="background:var(--pl)">🏛️</div>
+            <div class="mod-name">Space Occupancy</div>
+            <div class="mod-desc">Wi-Fi device counts, CCTV headcount, timetable simulation — room utilization % maps.
+            </div>
+            <div class="mod-foot">
+              <div class="ms ms-l"><span class="ms-dot"></span>Live</div>
+              <div class="mod-metric" id="mm-occ">62% utilized</div>
+            </div>
+          </div>
+          <div class="mod-card" onclick="switchTab('maintenance')">
+            <div class="mod-ico" style="background:var(--rl)">⚙️</div>
+            <div class="mod-name">Predictive Maintenance</div>
+            <div class="mod-desc">LSTM autoencoder anomaly detection, XGBoost failure probability, RUL estimation.</div>
+            <div class="mod-foot">
+              <div class="ms ms-a"><span class="ms-dot"></span>2 Alerts</div>
+              <div class="mod-metric">RUL: 4–7 d</div>
+            </div>
+          </div>
+          <div class="mod-card" onclick="switchTab('pipeline')">
+            <div class="mod-ico" style="background:var(--cl)">📊</div>
+            <div class="mod-name">Unified Command</div>
+            <div class="mod-desc">FastAPI REST backend, React UI, full-campus overview, PDF/Excel export,
+              offline-capable.</div>
+            <div class="mod-foot">
+              <div class="ms ms-r"><span class="ms-dot"></span>Running</div>
+              <div class="mod-metric">100% offline</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="main-grid">
+          <div>
+            <div class="sec-row mb18">
+              <div class="sec-h">👣 Today's Footfall</div>
+              <div class="chart-tabs">
+                <button class="ct-btn active" onclick="setChartPeriod('today',this)">Today</button>
+                <button class="ct-btn" onclick="setChartPeriod('week',this)">Week</button>
+                <button class="ct-btn" onclick="setChartPeriod('month',this)">Month</button>
+              </div>
+            </div>
+            <div class="card c-blue mb18 fu d1">
+              <div class="ch">
+                <div>
+                  <div class="ct"><span class="cdot" style="background:var(--blue)"></span>Campus Footfall</div>
+                  <div class="csub" id="footfall-chart-sub">Peak: 2:00 PM · 847 people · Gate 2 busiest</div>
+                </div>
+                <button class="ca" onclick="exportData('footfall')">Export CSV</button>
+              </div>
+              <div class="cb"><canvas id="footfallChart" height="200"></canvas></div>
+            </div>
+            <div class="g2">
+              <div class="card c-cyan fu d2">
+                <div class="ch">
+                  <div>
+                    <div class="ct"><span class="cdot" style="background:var(--cyan)"></span>Water Usage by Zone</div>
+                    <div class="csub">Daily consumption in litres</div>
+                  </div><button class="ca" onclick="switchTab('water')">Details</button>
+                </div>
+                <div class="cb" id="waterZones"></div>
+              </div>
+              <div class="card c-green fu d3">
+                <div class="ch">
+                  <div>
+                    <div class="ct"><span class="cdot" style="background:var(--green)"></span>Bin Fill Status</div>
+                    <div class="csub">Predicted overflow times</div>
+                  </div><button class="ca" onclick="openModal('scheduleModal')">Schedule</button>
+                </div>
+                <div class="cb" id="wasteZones"></div>
+              </div>
+            </div>
+            <div class="g2">
+              <div class="card c-purple fu d4">
+                <div class="ch">
+                  <div>
+                    <div class="ct"><span class="cdot" style="background:var(--purple)"></span>Room Occupancy</div>
+                    <div class="csub">150 rooms tracked · Real-time</div>
+                  </div><button class="ca" onclick="switchTab('occupancy')">View Map</button>
+                </div>
+                <div class="cb">
+                  <div class="donut-wrap">
+                    <canvas id="donutChart" width="110" height="110" style="flex-shrink:0"></canvas>
+                    <div style="flex:1">
+                      <div class="dl-item">
+                        <div class="dl-sw" style="background:#7F56D9"></div>
+                        <div>
+                          <div class="dl-name">Occupied</div>
+                          <div class="dl-pct">93 rooms</div>
+                        </div>
+                        <div class="dl-val">62%</div>
+                      </div>
+                      <div class="dl-item">
+                        <div class="dl-sw" style="background:#12B76A"></div>
+                        <div>
+                          <div class="dl-name">Partial</div>
+                          <div class="dl-pct">27 rooms</div>
+                        </div>
+                        <div class="dl-val">18%</div>
+                      </div>
+                      <div class="dl-item">
+                        <div class="dl-sw" style="background:#E4E7EC"></div>
+                        <div>
+                          <div class="dl-name">Available</div>
+                          <div class="dl-pct">30 rooms</div>
+                        </div>
+                        <div class="dl-val">20%</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="dvdr"></div>
+                  <div class="ar a-al"><span class="ai">🏛️</span>Lab 204 underutilized (35%) — rescheduling
+                    recommended.<span class="at">Now</span></div>
+                  <div class="ar a-bl"><span class="ai">📌</span>Seminar Hall B at 94% — monitor entries.<span
+                      class="at">5m</span></div>
+                </div>
+              </div>
+              <div class="card c-red fu d5">
+                <div class="ch">
+                  <div>
+                    <div class="ct"><span class="cdot" style="background:var(--red)"></span>Equipment Health</div>
+                    <div class="csub">LSTM Autoencoder · RUL Prediction</div>
+                  </div><button class="ca" onclick="switchTab('maintenance')">View All</button>
+                </div>
+                <div class="cb" style="padding:0">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>Equipment</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="maintTableBody"></tbody>
+                  </table>
+                  <div style="padding:10px 12px" id="maintAlerts"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- RIGHT PANEL -->
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="card fu d1">
+              <div class="ch">
+                <div class="ct"><span class="cdot" style="background:var(--blue)"></span>AI Task Schedule</div>
+                <div style="display:flex;gap:5px">
+                  <div class="tb-btn" style="width:26px;height:26px;font-size:11px"
+                    onclick="showToast('◀ Previous day','#667085')">‹</div>
+                  <div class="tb-btn" style="width:26px;height:26px;font-size:11px"
+                    onclick="showToast('▶ Next day','#667085')">›</div>
+                </div>
+              </div>
+              <div class="cb" style="padding:11px 14px">
+                <div class="cal-strip">
+                  <div class="cal-day" onclick="selectDay(this)">
+                    <div class="cdn">Mon</div>
+                    <div class="cdd">2</div>
+                  </div>
+                  <div class="cal-day today" onclick="selectDay(this)">
+                    <div class="cdn">Tue</div>
+                    <div class="cdd">3</div>
+                  </div>
+                  <div class="cal-day" onclick="selectDay(this)">
+                    <div class="cdn">Wed</div>
+                    <div class="cdd">4</div>
+                  </div>
+                  <div class="cal-day" onclick="selectDay(this)">
+                    <div class="cdn">Thu</div>
+                    <div class="cdd">5</div>
+                  </div>
+                  <div class="cal-day" onclick="selectDay(this)">
+                    <div class="cdn">Fri</div>
+                    <div class="cdd">6</div>
+                  </div>
+                </div>
+                <div id="scheduleItems"></div>
+              </div>
+            </div>
+            <div class="card fu d2">
+              <div class="ch">
+                <div class="ct"><span class="cdot" style="background:var(--green)"></span>Today at a Glance</div>
+              </div>
+              <div class="cb" style="padding:11px 13px">
+                <div class="qs-row">
+                  <div class="qs-item">
+                    <div class="qs-val" style="color:var(--blue)">297</div>
+                    <div class="qs-lbl">Lectures</div>
+                  </div>
+                  <div class="qs-item">
+                    <div class="qs-val" style="color:var(--green)">368</div>
+                    <div class="qs-lbl">Rooms Used</div>
+                  </div>
+                </div>
+                <div class="qs-row" style="margin-bottom:0">
+                  <div class="qs-item">
+                    <div class="qs-val" style="color:var(--amber)" id="qs-bins">14</div>
+                    <div class="qs-lbl">Bin Alerts</div>
+                  </div>
+                  <div class="qs-item">
+                    <div class="qs-val" style="color:var(--red)" id="qs-maint">2</div>
+                    <div class="qs-lbl">Maint. Alerts</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card fu d3">
+              <div class="ch">
+                <div class="ct"><span class="cdot" style="background:var(--amber)"></span>Notice Board</div><button
+                  class="ca" onclick="openModal('noticesModal')">View All</button>
+              </div>
+              <div class="cb" style="padding:10px 14px" id="noticeBoard"></div>
+            </div>
+            <div class="card fu d4">
+              <div class="ch">
+                <div class="ct"><span class="cdot" style="background:var(--purple)"></span>Recent Activity</div><button
+                  class="ca" onclick="openModal('activityModal')">View All</button>
+              </div>
+              <div class="cb" style="padding:10px 14px" id="activityFeed"></div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /overview -->
+
+      <!-- ══ FOOTFALL PANEL ══ -->
+      <div class="tab-panel" id="panel-footfall">
+        <div class="sec-row">
+          <div class="sec-h">👣 Footfall &amp; Mobility Analytics</div><button class="ca"
+            onclick="openModal('footfallModal')">+ Add Camera Zone</button>
+        </div>
+        <div class="g4 fu d1">
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--bl)">👥</div>
+              <div class="stat-chip cu">↑ 12.4%</div>
+            </div>
+            <div class="stat-val" id="ff-today">5,699</div>
+            <div class="stat-lbl">Total Today</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--blue)" data-w="72"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--gl)">🚶</div>
+              <div class="stat-chip cu">Peak Hour</div>
+            </div>
+            <div class="stat-val">847</div>
+            <div class="stat-lbl">Max Hourly Count</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--green)" data-w="85"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--al)">🚧</div>
+              <div class="stat-chip cw">Moderate</div>
+            </div>
+            <div class="stat-val" id="ff-density">Normal</div>
+            <div class="stat-lbl">Current Density</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--amber)" data-w="45"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--pl)">🚪</div>
+              <div class="stat-chip cu">Active</div>
+            </div>
+            <div class="stat-val">6</div>
+            <div class="stat-lbl">Active Gate Zones</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--purple)" data-w="60"></div>
+            </div>
+          </div>
+        </div>
+        <div class="g2 fu d2">
+          <div class="card c-blue">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--blue)"></span>Hourly Footfall Trend</div>
+              <div class="chart-tabs"><button class="ct-btn active"
+                  onclick="setFFPeriod('today',this)">Today</button><button class="ct-btn"
+                  onclick="setFFPeriod('week',this)">Week</button></div>
+            </div>
+            <div class="cb"><canvas id="footfallChartFull" height="200"></canvas></div>
+          </div>
+          <div class="card c-green">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--green)"></span>Entry vs Exit by Gate</div>
+            </div>
+            <div class="cb"><canvas id="gateChart" height="200"></canvas></div>
+          </div>
+        </div>
+        <div class="card c-blue fu d3">
+          <div class="ch">
+            <div class="ct"><span class="cdot" style="background:var(--blue)"></span>Zone-wise Congestion</div><button
+              class="ca" onclick="openModal('zoneModal')">Manage Zones</button>
+          </div>
+          <div class="cb" id="congestionZones"></div>
+        </div>
+        <div class="g2 fu d4">
+          <div class="card">
+            <div class="ch">
+              <div class="ct">⚠️ Congestion Alerts</div>
+            </div>
+            <div class="cb">
+              <div class="ar a-rl"><span class="ai">🚨</span>Gate 2 congestion: 847 people/hr — above threshold.<span
+                  class="at">Now</span></div>
+              <div class="ar a-al"><span class="ai">⚠️</span>Cafeteria corridor: density 72% — monitor closely.<span
+                  class="at">15m</span></div>
+              <div class="ar a-gl"><span class="ai">✅</span>Library entrance: normal flow (210 pph).<span
+                  class="at">30m</span></div>
+              <div class="ar a-bl"><span class="ai">📊</span>LSTM prediction: tomorrow peak at 1:30 PM.<span
+                  class="at">Model</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="ch">
+              <div class="ct">🔮 LSTM Predictions</div>
+            </div>
+            <div class="cb"><canvas id="predictionChart" height="160"></canvas></div>
+          </div>
+        </div>
+      </div><!-- /footfall -->
+
+      <!-- ══ WASTE PANEL ══ -->
+      <div class="tab-panel" id="panel-waste">
+        <div class="sec-row">
+          <div class="sec-h">🗑️ Smart Waste Management</div><button class="ca" onclick="openModal('addBinModal')">+ Add
+            Bin</button>
+        </div>
+        <div class="g4 fu d1">
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--rl)">🔴</div>
+              <div class="stat-chip cd">Critical</div>
+            </div>
+            <div class="stat-val">3</div>
+            <div class="stat-lbl">Bins &gt;90%</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--red)" data-w="30"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--al)">🟡</div>
+              <div class="stat-chip cw">Warning</div>
+            </div>
+            <div class="stat-val">11</div>
+            <div class="stat-lbl">Bins 70–90%</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--amber)" data-w="55"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--gl)">🟢</div>
+              <div class="stat-chip cu">Normal</div>
+            </div>
+            <div class="stat-val">28</div>
+            <div class="stat-lbl">Bins OK</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--green)" data-w="70"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--bl)">🚚</div>
+              <div class="stat-chip cu">Scheduled</div>
+            </div>
+            <div class="stat-val">4</div>
+            <div class="stat-lbl">Pickups Today</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--blue)" data-w="40"></div>
+            </div>
+          </div>
+        </div>
+        <div class="g2 fu d2">
+          <div class="card c-green">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--green)"></span>Bin Fill Levels</div><button
+                class="ca" onclick="simulateWaste()">▶ Simulate +1hr</button>
+            </div>
+            <div class="cb" id="wasteBinsDetail"></div>
+          </div>
+          <div class="card c-amber">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--amber)"></span>Daily Waste Generation</div>
+            </div>
+            <div class="cb"><canvas id="wasteChart" height="220"></canvas></div>
+          </div>
+        </div>
+        <div class="card fu d3">
+          <div class="ch">
+            <div class="ct"><span class="cdot" style="background:var(--blue)"></span>Pickup Schedule — Optimized</div>
+            <button class="ca" onclick="openModal('scheduleModal')">Edit Schedule</button>
+          </div>
+          <div class="cb" id="pickupSchedule"></div>
+        </div>
+      </div><!-- /waste -->
+
+      <!-- ══ WATER PANEL ══ -->
+      <div class="tab-panel" id="panel-water">
+        <div class="sec-row">
+          <div class="sec-h">💧 Smart Water Analytics</div><button class="ca" onclick="openModal('waterModal')">+ Add
+            Zone</button>
+        </div>
+        <div class="g4 fu d1">
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--cl)">💧</div>
+              <div class="stat-chip cu">↓ 5.1%</div>
+            </div>
+            <div class="stat-val">87.4k</div>
+            <div class="stat-lbl">Total Today (L)</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--cyan)" data-w="64"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--rl)">⚠️</div>
+              <div class="stat-chip cd">Anomaly</div>
+            </div>
+            <div class="stat-val">1</div>
+            <div class="stat-lbl">Leakage Detected</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--red)" data-w="10"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--gl)">📈</div>
+              <div class="stat-chip cu">ARIMA</div>
+            </div>
+            <div class="stat-val">90.1k</div>
+            <div class="stat-lbl">Tomorrow Forecast (L)</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--green)" data-w="68"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--al)">🏗️</div>
+              <div class="stat-chip cw">4 Zones</div>
+            </div>
+            <div class="stat-val">4</div>
+            <div class="stat-lbl">Monitored Buildings</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--amber)" data-w="80"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card c-cyan fu d2 mb18">
+          <div class="sim-controls">
+            <span class="sim-label">Simulation Controls:</span>
+            <span class="sim-label">Usage Rate:</span>
+            <input type="range" class="range-input" id="waterRate" min="50" max="200" value="100"
+              oninput="updateWaterSim()">
+            <span class="sim-val" id="waterRateVal">100%</span>
+            <button class="sim-btn active" id="normalBtn" onclick="setWaterMode('normal',this)">Normal</button>
+            <button class="sim-btn" id="peakBtn" onclick="setWaterMode('peak',this)">Peak Load</button>
+            <button class="sim-btn" id="leakBtn" onclick="setWaterMode('leak',this)">Simulate Leak</button>
+          </div>
+          <div class="ch">
+            <div class="ct"><span class="cdot" style="background:var(--cyan)"></span>Water Consumption Timeline</div>
+            <div class="chart-tabs"><button class="ct-btn active"
+                onclick="setWaterPeriod('day',this)">Day</button><button class="ct-btn"
+                onclick="setWaterPeriod('week',this)">Week</button><button class="ct-btn"
+                onclick="setWaterPeriod('month',this)">Month</button></div>
+          </div>
+          <div class="cb"><canvas id="waterChart" height="200"></canvas></div>
+        </div>
+        <div class="g2 fu d3">
+          <div class="card c-blue">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--blue)"></span>Building-wise Consumption</div>
+            </div>
+            <div class="cb" id="waterBuildingDetail"></div>
+          </div>
+          <div class="card c-red">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--red)"></span>Anomaly Detection</div>
+              <div class="tag t-rl">Isolation Forest</div>
+            </div>
+            <div class="cb" id="waterAnomalies"></div>
+          </div>
+        </div>
+      </div><!-- /water -->
+
+      <!-- ══ OCCUPANCY PANEL ══ -->
+      <div class="tab-panel" id="panel-occupancy">
+        <div class="sec-row">
+          <div class="sec-h">🏛️ Space Utilization &amp; Occupancy</div><button class="ca"
+            onclick="openModal('addRoomModal')">+ Add Room</button>
+        </div>
+        <div class="g4 fu d1">
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--pl)">🏛️</div>
+              <div class="stat-chip cu">62%</div>
+            </div>
+            <div class="stat-val">93</div>
+            <div class="stat-lbl">Rooms Occupied</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--purple)" data-w="62"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--gl)">✅</div>
+              <div class="stat-chip cu">Available</div>
+            </div>
+            <div class="stat-val">30</div>
+            <div class="stat-lbl">Rooms Free</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--green)" data-w="20"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--al)">⚡</div>
+              <div class="stat-chip cw">Peak</div>
+            </div>
+            <div class="stat-val">2:00 PM</div>
+            <div class="stat-lbl">Busiest Hour</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--amber)" data-w="100"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--rl)">📉</div>
+              <div class="stat-chip cd">Low Use</div>
+            </div>
+            <div class="stat-val">8</div>
+            <div class="stat-lbl">Underutilized Rooms</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--red)" data-w="16"></div>
+            </div>
+          </div>
+        </div>
+        <div class="g2 fu d2">
+          <div class="card c-purple">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--purple)"></span>Occupancy Heatmap</div>
+            </div>
+            <div class="cb"><canvas id="occupancyChart" height="220"></canvas></div>
+          </div>
+          <div class="card c-green">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--green)"></span>Hourly Utilization</div>
+            </div>
+            <div class="cb"><canvas id="utilizationChart" height="220"></canvas></div>
+          </div>
+        </div>
+        <div class="card c-purple fu d3">
+          <div class="ch">
+            <div class="ct"><span class="cdot" style="background:var(--purple)"></span>Room Status Table</div>
+            <div style="display:flex;gap:8px">
+<select class="form-select" style="width:130px;padding:5px 8px;font-size:12px" title="Filter rooms by status"
+                onchange="filterRooms(this.value)">
+                <option value="all">All Rooms</option>
+                <option value="occupied">Occupied</option>
+                <option value="available">Available</option>
+                <option value="underused">Underutilized</option>
+              </select>
+              <button class="ca" onclick="openModal('addRoomModal')">+ Add Room</button>
+            </div>
+          </div>
+          <div class="cb" style="padding:0">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Room</th>
+                  <th>Type</th>
+                  <th>Occupancy</th>
+                  <th>Utilization</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="roomTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /occupancy -->
+
+      <!-- ══ MAINTENANCE PANEL ══ -->
+      <div class="tab-panel" id="panel-maintenance">
+        <div class="sec-row">
+          <div class="sec-h">⚙️ Predictive Maintenance</div><button class="ca" onclick="openModal('addEquipModal')">+
+            Add Equipment</button>
+        </div>
+        <div class="g4 fu d1">
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--rl)">🔴</div>
+              <div class="stat-chip cd">Critical</div>
+            </div>
+            <div class="stat-val" id="maint-critical">1</div>
+            <div class="stat-lbl">Critical Equipment</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--red)" data-w="25"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--al)">🟡</div>
+              <div class="stat-chip cw">Watch</div>
+            </div>
+            <div class="stat-val">1</div>
+            <div class="stat-lbl">Under Observation</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--amber)" data-w="25"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--gl)">✅</div>
+              <div class="stat-chip cu">Normal</div>
+            </div>
+            <div class="stat-val">2</div>
+            <div class="stat-lbl">Healthy Equipment</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--green)" data-w="50"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <div class="stat-ico" style="background:var(--bl)">🔧</div>
+              <div class="stat-chip cu">Scheduled</div>
+            </div>
+            <div class="stat-val">4–7d</div>
+            <div class="stat-lbl">Earliest RUL (Proj. P3)</div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" style="background:var(--blue)" data-w="30"></div>
+            </div>
+          </div>
+        </div>
+        <div class="g2 fu d2">
+          <div class="card c-red">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--red)"></span>Equipment Health Scores</div>
+            </div>
+            <div class="cb"><canvas id="healthChart" height="220"></canvas></div>
+          </div>
+          <div class="card c-amber">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--amber)"></span>Temperature Timeline — Projector
+                P3</div>
+            </div>
+            <div class="cb"><canvas id="tempChart" height="220"></canvas></div>
+          </div>
+        </div>
+        <div class="card c-red fu d3">
+          <div class="ch">
+            <div class="ct"><span class="cdot" style="background:var(--red)"></span>Equipment Registry</div><button
+              class="ca" onclick="openModal('addEquipModal')">+ Add Equipment</button>
+          </div>
+          <div class="cb" style="padding:0">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Equipment</th>
+                  <th>Location</th>
+                  <th>Health</th>
+                  <th>RUL</th>
+                  <th>Last Check</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="equipTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- /maintenance -->
+
+      <!-- ══ PIPELINE PANEL ══ -->
+      <div class="tab-panel" id="panel-pipeline">
+        <div class="sec-row">
+          <div class="sec-h">⚡ System Data Pipeline</div>
+          <div class="tag t-gl"><span class="live-dot"></span>&nbsp;Active</div>
+        </div>
+        <div class="card c-blue fu d1 mb18">
+          <div class="ch">
+            <div class="ct"><span class="cdot" style="background:var(--blue)"></span>End-to-End Analytics Flow</div>
+            <div class="csub">100% software-based · Fully offline · No IoT hardware</div>
+          </div>
+          <div class="cb">
+            <div class="pip">
+              <div class="pip-step" onclick="showPipStep('ingestion')">
+                <div class="pip-ico" style="background:var(--bl);border-color:var(--bm)">📷<div class="pip-pulse"
+                    style="background:var(--blue)"></div>
+                </div>
+                <div class="pip-name">Data Ingestion</div>
+                <div class="pip-sub">CCTV RTSP<br>CSV Datasets</div>
+              </div>
+              <div class="pip-con">
+                <div class="pip-line"></div>
+                <div class="pip-arr">›</div>
+              </div>
+              <div class="pip-step" onclick="showPipStep('models')">
+                <div class="pip-ico" style="background:var(--pl);border-color:var(--pm)">🤖<div class="pip-pulse"
+                    style="background:var(--purple)"></div>
+                </div>
+                <div class="pip-name">AI Models</div>
+                <div class="pip-sub">YOLOv8 · LSTM<br>ARIMA · XGBoost</div>
+              </div>
+              <div class="pip-con">
+                <div class="pip-line"></div>
+                <div class="pip-arr">›</div>
+              </div>
+              <div class="pip-step" onclick="showPipStep('db')">
+                <div class="pip-ico" style="background:var(--gl);border-color:var(--gm)">🗄️<div class="pip-pulse"
+                    style="background:var(--green)"></div>
+                </div>
+                <div class="pip-name">Storage</div>
+                <div class="pip-sub">SQLite<br>PostgreSQL</div>
+              </div>
+              <div class="pip-con">
+                <div class="pip-line"></div>
+                <div class="pip-arr">›</div>
+              </div>
+              <div class="pip-step" onclick="showPipStep('api')">
+                <div class="pip-ico" style="background:var(--al);border-color:var(--am)">🔌<div class="pip-pulse"
+                    style="background:var(--amber)"></div>
+                </div>
+                <div class="pip-name">FastAPI</div>
+                <div class="pip-sub">REST APIs<br>JSON Feeds</div>
+              </div>
+              <div class="pip-con">
+                <div class="pip-line"></div>
+                <div class="pip-arr">›</div>
+              </div>
+              <div class="pip-step" onclick="showPipStep('ui')">
+                <div class="pip-ico" style="background:var(--rl);border-color:var(--rm)">📊<div class="pip-pulse"
+                    style="background:var(--red)"></div>
+                </div>
+                <div class="pip-name">Dashboard</div>
+                <div class="pip-sub">Streamlit<br>React UI</div>
+              </div>
+            </div>
+            <div id="pipDetail" class="ar a-bl" style="margin-top:14px;display:none"></div>
+            <div style="margin-top:12px;display:flex;gap:7px;flex-wrap:wrap">
+              <span class="tag t-bl">⚡ &lt;200ms latency</span>
+              <span class="tag t-gl">✓ 99.8% Uptime</span>
+              <span class="tag t-al">📦 5 AI modules</span>
+              <span class="tag t-pl">🔒 100% Offline</span>
+              <span class="tag t-gr">🕒 5min refresh</span>
+            </div>
+          </div>
+        </div>
+        <div class="g2 fu d2">
+          <div class="card c-blue">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--blue)"></span>Pipeline Throughput</div>
+            </div>
+            <div class="cb"><canvas id="throughputChart" height="200"></canvas></div>
+          </div>
+          <div class="card c-green">
+            <div class="ch">
+              <div class="ct"><span class="cdot" style="background:var(--green)"></span>System Logs</div><button
+                class="ca" onclick="clearLogs()">Clear Logs</button>
+            </div>
+            <div class="cb" style="padding:0;max-height:260px;overflow-y:auto" id="systemLogs"></div>
+          </div>
+        </div>
+      </div><!-- /pipeline -->
+
+    </div><!-- /content -->
+
+    <footer class="footer">
+      <span>SmartCampus Platform · YOLOv8, LSTM, ARIMA &amp; FastAPI · 100% Software-Based</span>
+      <span><a href="#" onclick="openModal('settingsModal')">Settings</a> · <a href="#">Docs</a> · <a
+          href="#">Support</a> · © 2025 SmartCampus</span>
+    </footer>
+  </main>
+
+  <!-- NOTIFICATIONS PANEL -->
+  <div class="notif-panel" id="notifPanel">
+    <div class="notif-header">
+      <div style="font-size:14px;font-weight:700;color:var(--t1)">Notifications</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="font-size:11.5px;color:var(--blue);cursor:pointer;font-weight:600" onclick="markAllRead()">Mark all
+          read</span>
+        <div class="modal-close" onclick="toggleNotif()">✕</div>
+      </div>
+    </div>
+    <div id="notifList"></div>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal-overlay" id="metricsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">⚙️ Configure Metrics</div>
+        <div class="modal-close" onclick="closeModal('metricsModal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Footfall Alert Threshold</label><input class="form-input"
+            type="number" value="800" id="cfg-footfall-thresh" title="Footfall Alert Threshold"></div>
+        <div class="form-group"><label class="form-label">Water Usage Alert (L/day)</label><input class="form-input"
+            type="number" value="100000" id="cfg-water-thresh" title="Water Usage Alert"></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Bin Alert Level (%)</label><input class="form-input"
+              type="number" value="80" id="cfg-bin-thresh" title="Bin Alert Level"></div>
+          <div class="form-group"><label class="form-label">Refresh Interval (s)</label><input class="form-input"
+              type="number" value="30" id="cfg-refresh" title="Refresh Interval"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-secondary"
+            onclick="closeModal('metricsModal')">Cancel</button><button class="btn btn-primary"
+            onclick="saveMetrics()">Save Changes</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="reportModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">📋 Generate Report</div>
+        <div class="modal-close" onclick="closeModal('reportModal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Report Type</label><select class="form-select"
+            id="reportType" title="Report Type">
+            <option value="daily">Daily Summary</option>
+            <option value="weekly">Weekly Analysis</option>
+            <option value="footfall">Footfall Report</option>
+            <option value="water">Water Consumption</option>
+            <option value="maintenance">Maintenance Log</option>
+          </select></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">From Date</label><input class="form-input" type="date"
+              value="2025-06-01" id="fromDate" title="From Date"></div>
+          <div class="form-group"><label class="form-label">To Date</label><input class="form-input" type="date"
+              value="2025-06-03" id="toDate" title="To Date"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Format</label><select class="form-select" id="exportFormat" title="Export Format">
+            <option>PDF Report</option>
+            <option>Excel Spreadsheet</option>
+            <option>CSV Data</option>
+          </select></div>
+        <div class="btn-row"><button class="btn btn-secondary"
+            onclick="closeModal('reportModal')">Cancel</button><button class="btn btn-primary"
+            onclick="generateReport()">📥 Generate &amp; Download</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="addEquipModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">➕ Add Equipment</div>
+        <div class="modal-close" onclick="closeModal('addEquipModal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Equipment Name</label><input class="form-input" id="eq-name"
+              placeholder="e.g. AC Unit D" title="Equipment Name"></div>
+          <div class="form-group"><label class="form-label">Type</label><select class="form-select" id="eq-type" title="Equipment Type">
+              <option>AC Unit</option>
+              <option>Projector</option>
+              <option>Server</option>
+              <option>LED Array</option>
+              <option>Elevator</option>
+            </select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="eq-loc"
+              placeholder="e.g. Block D, Floor 1" title="Location"></div>
+          <div class="form-group"><label class="form-label">Initial Health Score</label><input class="form-input"
+              type="number" id="eq-health" value="100" min="0" max="100" title="Initial Health Score"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-secondary"
+            onclick="closeModal('addEquipModal')">Cancel</button><button class="btn btn-primary"
+            onclick="addEquipment()">Add Equipment</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="addRoomModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">➕ Add Room</div>
+        <div class="modal-close" onclick="closeModal('addRoomModal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Room Name/Number</label><input class="form-input"
+              id="rm-name" placeholder="e.g. Lab 301" title="Room Name/Number"></div>
+          <div class="form-group"><label class="form-label">Type</label><select class="form-select" id="rm-type" title="Room Type">
+              <option>Classroom</option>
+              <option>Laboratory</option>
+              <option>Seminar Hall</option>
+              <option>Office</option>
+              <option>Library</option>
+            </select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Capacity</label><input class="form-input" type="number"
+              id="rm-cap" value="40" min="1" title="Capacity"></div>
+          <div class="form-group"><label class="form-label">Building/Block</label><input class="form-input"
+              id="rm-block" placeholder="e.g. Block A" title="Building/Block"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-secondary"
+            onclick="closeModal('addRoomModal')">Cancel</button><button class="btn btn-primary" onclick="addRoom()">Add
+            Room</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="scheduleModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🚚 Waste Pickup Schedule</div>
+        <div class="modal-close" onclick="closeModal('scheduleModal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12.5px;color:var(--t3);margin-bottom:14px">Optimized schedule generated by regression model
+          based on predicted fill rates.</p>
+        <div id="scheduleModalContent"></div>
+        <div class="btn-row"><button class="btn btn-secondary"
+            onclick="closeModal('scheduleModal')">Close</button><button class="btn btn-primary"
+            onclick="exportData('schedule')">📥 Export Schedule</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="zoneModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">📍 Manage Camera Zones</div>
+        <div class="modal-close" onclick="closeModal('zoneModal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Zone Name</label><input class="form-input" id="zone-name"
+              placeholder="e.g. Gate 3" title="Zone Name"></div>
+          <div class="form-group"><label class="form-label">Camera ID</label><input class="form-input" id="zone-cam"
+              placeholder="e.g. CAM-07" title="Camera ID"></div>
+        </div>
+        <div class="form-group"><label class="form-label">RTSP Stream URL</label><input class="form-input"
+            id="zone-rtsp" placeholder="rtsp://192.168.1.x/live" title="RTSP Stream URL"></div>
+        <div class="btn-row"><button class="btn btn-secondary" onclick="closeModal('zoneModal')">Cancel</button><button
+            class="btn btn-primary" onclick="addZone()">Add Zone</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal" style="max-width:480px">
+      <div class="modal-header">
+        <div class="modal-title">🔧 Settings</div>
+        <div class="modal-close" onclick="closeModal('settingsModal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Admin Name</label><input class="form-input"
+            value="Admin User" id="adminName" title="Admin Name"></div>
+        <div class="form-group"><label class="form-label">Campus Name</label><input class="form-input"
+            value="SmartCampus University" id="campusName" title="Campus Name"></div>
+        <div class="form-group"><label class="form-label">Data Refresh Rate</label><select class="form-select" id="refreshRate" title="Data Refresh Rate">
+            <option>30 seconds</option>
+            <option>1 minute</option>
+            <option>5 minutes</option>
+          </select></div>
+        <div class="form-group"><label class="form-label">Alert Email</label><input class="form-input" type="email"
+            placeholder="admin@campus.edu" id="alertEmail" title="Alert Email"></div>
+        <div class="btn-row"><button class="btn btn-secondary"
+            onclick="closeModal('settingsModal')">Cancel</button><button class="btn btn-primary"
+            onclick="showToast('✅ Settings saved','#12B76A');closeModal('settingsModal')">Save Settings</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="alertsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🔔 All Alerts</div>
+        <div class="modal-close" onclick="closeModal('alertsModal')">✕</div>
+      </div>
+      <div class="modal-body" id="alertsModalBody"></div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="noticesModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">📋 All Notices</div>
+        <div class="modal-close" onclick="closeModal('noticesModal')">✕</div>
+      </div>
+      <div class="modal-body" id="noticesModalBody"></div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="activityModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">⚡ Activity Log</div>
+        <div class="modal-close" onclick="closeModal('activityModal')">✕</div>
+      </div>
+      <div class="modal-body" id="activityModalBody"></div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="footfallModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">📷 Add Camera Zone</div>
+        <div class="modal-close" onclick="closeModal('footfallModal')">✕</div>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Zone Name</label><input class="form-input"
+              placeholder="e.g. Gate 7" title="Zone Name"></div>
+          <div class="form-group"><label class="form-label">Camera ID</label><input class="form-input"
+              placeholder="CAM-08" title="Camera ID"></div>
+        </div>
+        <div class="form-group"><label class="form-label">RTSP URL</label><input class="form-input"
+            placeholder="rtsp://..." title="RTSP URL"></div>
+        <div class="form-group"><label class="form-label">Detection Model</label><select class="form-select" title="Detection Model">
+            <option>YOLOv8n (Fast)</option>
+            <option>YOLOv8s (Balanced)</option>
+            <option>YOLOv8m (Accurate)</option>
+          </select></div>
+        <div class="btn-row"><button class="btn btn-secondary"
+            onclick="closeModal('footfallModal')">Cancel</button><button class="btn btn-primary" onclick="addZone()">Add
+            Zone</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- UPGRADE MODAL -->
+  <div id="upgradeModal" class="upgrade-modal">
+    <div class="upgrade-modal-content">
+      <span class="close-modal">&times;</span>
+
+      <div class="upgrade-header">
+        <div class="upgrade-icon">🚀</div>
+        <h2>Upgrade to SmartCampus Pro</h2>
+        <p class="subtitle">Unlock the full potential of AI-powered campus analytics!</p>
+      </div>
+
+      <div class="plans-container">
+
+        <!-- Starter -->
+        <div class="plan-card">
+          <div class="badge silver">STARTER</div>
+          <h3>Starter</h3>
+          <div class="price-container">
+            <h1>₹149<span>/month</span></h1>
+            <p class="price-alt">or ₹1,499/year (Save 16%)</p>
+          </div>
+
+          <ul class="features-list">
+            <li><span class="check-icon">✓</span> Basic CCTV Analytics</li>
+            <li><span class="check-icon">✓</span> Footfall Tracking</li>
+            <li><span class="check-icon">✓</span> Waste Management</li>
+            <li><span class="check-icon">✓</span> Email Support</li>
+            <li><span class="check-icon">✓</span> 5 Reports/month</li>
+          </ul>
+
+          <button class="select-plan" data-plan="starter">Select Starter</button>
+        </div>
+
+        <!-- Pro -->
+        <div class="plan-card popular">
+          <div class="badge blue">MOST POPULAR</div>
+          <div class="popular-tag">⭐ Recommended</div>
+          <h3>Pro</h3>
+          <div class="price-container">
+            <h1>₹399<span>/month</span></h1>
+            <p class="price-alt">or ₹3,999/year (Save 17%)</p>
+          </div>
+
+          <ul class="features-list">
+            <li><span class="check-icon">✓</span> Live CCTV Analytics</li>
+            <li><span class="check-icon">✓</span> Advanced AI Models</li>
+            <li><span class="check-icon">✓</span> Water Usage Analytics</li>
+            <li><span class="check-icon">✓</span> Space Occupancy</li>
+            <li><span class="check-icon">✓</span> Priority Support</li>
+            <li><span class="check-icon">✓</span> Unlimited Reports</li>
+          </ul>
+
+          <button class="select-plan" data-plan="pro">Select Pro</button>
+        </div>
+
+        <!-- Enterprise -->
+        <div class="plan-card">
+          <div class="badge gold">ENTERPRISE</div>
+          <h3>Enterprise</h3>
+          <div class="price-container">
+            <h1>₹999<span>/month</span></h1>
+            <p class="price-alt">or ₹9,999/year (Save 17%)</p>
+          </div>
+
+          <ul class="features-list">
+            <li><span class="check-icon">✓</span> All Pro Features</li>
+            <li><span class="check-icon">✓</span> Custom AI Models</li>
+            <li><span class="check-icon">✓</span> API Access</li>
+            <li><span class="check-icon">✓</span> Dedicated Support</li>
+            <li><span class="check-icon">✓</span> Custom Integrations</li>
+            <li><span class="check-icon">✓</span> White-label Options</li>
+          </ul>
+
+          <button class="select-plan" data-plan="enterprise">Select Enterprise</button>
+        </div>
+
+      </div>
+
+      <!-- Payment Methods -->
+      <div class="payment-section">
+        <p class="payment-title">💳 Accepted Payment Methods</p>
+        <div class="payment-methods">
+          <div class="payment-method">
+            <span class="payment-icon">💳</span>
+            <span>Credit Card</span>
+          </div>
+          <div class="payment-method">
+            <span class="payment-icon">💳</span>
+            <span>Debit Card</span>
+          </div>
+          <div class="payment-method">
+            <span class="payment-icon">🏦</span>
+            <span>Net Banking</span>
+          </div>
+          <div class="payment-method">
+            <span class="payment-icon">📱</span>
+            <span>UPI</span>
+          </div>
+          <div class="payment-method">
+            <span class="payment-icon">🟢</span>
+            <span>Paytm</span>
+          </div>
+          <div class="payment-method">
+            <span class="payment-icon">🔵</span>
+            <span>GPay</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="cancel-btn">Cancel</button>
+        <button class="confirm-btn">Proceed to Payment</button>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>

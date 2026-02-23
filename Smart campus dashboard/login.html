@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>SmartCampus Login – Cinematic Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<!-- Lottie -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.7.6/lottie.min.js"></script>
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Poppins', sans-serif;}
+
+body {
+    background:black;
+    overflow:hidden;
+}
+
+/* =========================
+   MATRIX RAIN BACKGROUND
+========================= */
+#matrixCanvas {
+    position:fixed;
+    top:0; left:0;
+    width:100vw;
+    height:100vh;
+    z-index:-5;
+    opacity:0.45;
+}
+
+/* =========================
+   TRON NEON LINES
+========================= */
+#tronCanvas {
+    position:fixed;
+    top:0; left:0;
+    width:100vw;
+    height:100vh;
+    z-index:-4;
+    opacity:0.9;
+}
+
+/* =========================
+   THREE JS 3D LAYERS
+========================= */
+#threeScene {
+    position:fixed;
+    top:0; left:0;
+    width:100vw;
+    height:100vh;
+    z-index:-3;
+}
+
+/* =========================
+   PARALLAX FLOATING PANELS
+========================= */
+.parallax-layer {
+    position:absolute;
+    width:300px;
+    height:120px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);
+    backdrop-filter:blur(8px);
+    pointer-events:none;
+    box-shadow:0 0 20px rgba(0,200,255,0.4);
+}
+
+#p1 { top:8%; left:12%; }
+#p2 { top:65%; left:78%; }
+#p3 { top:45%; left:5%; }
+
+/* =========================
+   LOGIN BOX
+========================= */
+.login-box {
+    width:380px;
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    padding:40px;
+    background:rgba(255,255,255,0.12);
+    border-radius:20px;
+    border:1px solid rgba(255,255,255,0.25);
+    backdrop-filter:blur(18px);
+    z-index:10;
+    box-shadow:0 0 35px rgba(0,255,255,0.45);
+    animation:fadeIn 1.2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity:0; transform:translate(-50%, -60%); }
+    to { opacity:1; transform:translate(-50%, -50%); }
+}
+
+.logo3d {
+    width:120px;
+    margin:0 auto;
+    height:120px;
+}
+
+/* Input fields */
+.input-field { margin-bottom:15px; }
+.input-field label { color:#dffaff; font-size:14px; }
+.input-box {
+    width:100%;
+    padding:12px;
+    background:rgba(255,255,255,0.18);
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.4);
+    outline:none;
+    color:white;
+    font-family:'Poppins', sans-serif;
+}
+.input-box::placeholder {
+    color:rgba(255,255,255,0.5);
+}
+.input-box:focus {
+    box-shadow:0 0 15px cyan;
+}
+
+/* Show Button */
+.showBtn {
+    position:absolute;
+    right:10px; top:45px;
+    color:#9adfff;
+    cursor:pointer;
+    font-size:12px;
+}
+
+/* Login Button + Ripple */
+.login-btn {
+    width:100%;
+    padding:15px;
+    margin-top:15px;
+    background:linear-gradient(90deg, #00d4ff, #0077ff);
+    color:white;
+    border-radius:14px;
+    font-size:17px;
+    font-weight:600;
+    cursor:pointer;
+    position:relative;
+    overflow:hidden;
+    border:none;
+    font-family:'Poppins', sans-serif;
+    transition:all 0.3s ease;
+}
+.login-btn:hover {
+    transform:scale(1.02);
+    box-shadow:0 0 25px rgba(0,212,255,0.6);
+}
+.login-btn::after {
+    content:"";
+    position:absolute;
+    width:20px; height:20px;
+    background:white;
+    opacity:0.4;
+    border-radius:50%;
+    transform:scale(1);
+    pointer-events:none;
+    animation:ripple 0.6s ease-out forwards;
+}
+@keyframes ripple {
+    from { transform:scale(1); opacity:0.7;}
+    to { transform:scale(25); opacity:0;}
+}
+
+.msg { color:#ff6b6b; text-align:center; margin-top:10px; display:none; }
+
+/* =========================
+    MASCOT LOTTIE
+========================= */
+#mascot {
+    width:180px;
+    margin:10px auto;
+}
+
+/* =========================
+    BRANDING
+========================= */
+.brand-logo {
+    text-align:center;
+    margin-bottom:10px;
+}
+.brand-logo .icon {
+    font-size:48px;
+    display:block;
+    margin-bottom:5px;
+    animation:pulse 2s ease infinite;
+}
+@keyframes pulse {
+    0%, 100% { transform:scale(1); }
+    50% { transform:scale(1.1); }
+}
+.brand-logo h1 {
+    color:#00eaff;
+    font-size:28px;
+    font-weight:600;
+    text-shadow:0 0 20px rgba(0,234,255,0.5);
+}
+.brand-logo p {
+    color:#b8f9ff;
+    font-size:12px;
+    margin-top:5px;
+}
+
+/* =========================
+    LOADING ANIMATION
+========================= */
+.loading {
+    display:none;
+    text-align:center;
+    margin-top:15px;
+}
+.loading-spinner {
+    width:30px;
+    height:30px;
+    border:3px solid rgba(255,255,255,0.2);
+    border-top-color:#00d4ff;
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+    margin:0 auto;
+}
+@keyframes spin {
+    to { transform:rotate(360deg); }
+}
+.loading p {
+    color:#b8f9ff;
+    font-size:12px;
+    margin-top:8px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MATRIX RAIN -->
+<canvas id="matrixCanvas"></canvas>
+
+<!-- TRON LINES -->
+<canvas id="tronCanvas"></canvas>
+
+<!-- 3D Scene (logo + robot) -->
+<canvas id="threeScene"></canvas>
+
+<!-- PARALLAX LAYERS -->
+<div id="p1" class="parallax-layer"></div>
+<div id="p2" class="parallax-layer"></div>
+<div id="p3" class="parallax-layer"></div>
+
+<!-- LOGIN BOX -->
+<div class="login-box">
+
+    <div id="mascot"></div>
+
+    <div class="brand-logo">
+        <span class="icon">🏛️</span>
+        <h1>SmartCampus</h1>
+        <p>Intelligent Analytics Platform</p>
+    </div>
+
+    <p style="text-align:center; color:#b8f9ff; margin-top:10px; margin-bottom:20px;">
+        Login to access your dashboard
+    </p>
+
+    <div class="input-field">
+        <label>Email</label>
+        <input type="email" id="email" class="input-box" placeholder="Enter email">
+    </div>
+
+    <div class="input-field" style="position:relative;">
+        <label>Password</label>
+        <input type="password" id="password" class="input-box" placeholder="Enter password">
+        <span class="showBtn" onclick="togglePassword()">Show</span>
+    </div>
+
+    <button class="login-btn" onclick="loginUser(event)">
+        Login
+    </button>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+        <p>Authenticating...</p>
+    </div>
+
+    <p id="msgBox" class="msg">Invalid credentials!</p>
+</div>
+
+<script>
+/* ============================================================
+   MATRIX RAIN EFFECT
+============================================================ */
+const matrix = document.getElementById("matrixCanvas");
+const mtx = matrix.getContext("2d");
+matrix.width = innerWidth;
+matrix.height = innerHeight;
+const chars = "01";
+const fontSize = 16;
+const columns = matrix.width / fontSize;
+let drops = [];
+for (let i=0; i<columns; i++) drops[i] = 1;
+
+function drawMatrix() {
+    mtx.fillStyle = "rgba(0,0,0,0.05)";
+    mtx.fillRect(0,0,matrix.width,matrix.height);
+    mtx.fillStyle = "#00eaff";
+    mtx.font = fontSize + "px monospace";
+
+    for (let i=0; i<drops.length; i++){
+        let text = chars[Math.floor(Math.random()*chars.length)];
+        mtx.fillText(text, i*fontSize, drops[i]*fontSize);
+        if (drops[i]*fontSize > matrix.height && Math.random() > 0.975)
+            drops[i] = 0;
+        drops[i]++;
+    }
+}
+setInterval(drawMatrix, 33);
+
+/* ============================================================
+   TRON NEON LINES BACKGROUND
+============================================================ */
+const tron = document.getElementById("tronCanvas");
+const t = tron.getContext("2d");
+tron.width = innerWidth;
+tron.height = innerHeight;
+
+function drawTron() {
+    t.clearRect(0,0,tron.width,tron.height);
+    t.strokeStyle = "rgba(0,255,255,0.4)";
+    t.lineWidth = 1;
+
+    for (let i=0;i<12;i++){
+        t.beginPath();
+        t.moveTo(0, i*80);
+        t.lineTo(innerWidth, i*80 + Math.sin(Date.now()*0.002+i)*80);
+        t.stroke();
+    }
+    requestAnimationFrame(drawTron);
+}
+drawTron();
+
+/* ============================================================
+   PART 2 — 3D LOGO + 3D ROBOT + HOLOGRAMS
+============================================================ */
+const canvas3d = document.getElementById("threeScene");
+const renderer = new THREE.WebGLRenderer({ 
+    canvas: canvas3d,
+    alpha: true,
+    antialias: true 
+});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+
+// Scene
+const scene = new THREE.Scene();
+
+// Camera
+const camera = new THREE.PerspectiveCamera(
+    60, window.innerWidth / window.innerHeight, 0.1, 100
+);
+camera.position.set(0, 1.2, 3);
+scene.add(camera);
+
+// Lighting
+const ambient = new THREE.AmbientLight(0x66ccff, 1.6);
+scene.add(ambient);
+
+const directional = new THREE.DirectionalLight(0x00eaff, 1);
+directional.position.set(2, 5, 3);
+scene.add(directional);
+
+const pointLight = new THREE.PointLight(0xff00ff, 0.5, 10);
+pointLight.position.set(-2, 2, 2);
+scene.add(pointLight);
+
+// 3D HOLOGRAM SMARTCAMPUS LOGO
+const logoGroup = new THREE.Group();
+
+// Main logo ring
+const torusGeo = new THREE.TorusGeometry(0.6, 0.08, 16, 100);
+const torusMat = new THREE.MeshBasicMaterial({ 
+    color: 0x00eaff, 
+    transparent: true, 
+    opacity: 0.9 
+});
+const torus = new THREE.Mesh(torusGeo, torusMat);
+logoGroup.add(torus);
+
+// Inner ring
+const torus2Geo = new THREE.TorusGeometry(0.45, 0.05, 16, 100);
+const torus2Mat = new THREE.MeshBasicMaterial({ 
+    color: 0x00ff88, 
+    transparent: true, 
+    opacity: 0.8 
+});
+const torus2 = new THREE.Mesh(torus2Geo, torus2Mat);
+logoGroup.add(torus2);
+
+// Center diamond
+const diamondGeo = new THREE.OctahedronGeometry(0.25);
+const diamondMat = new THREE.MeshBasicMaterial({ 
+    color: 0xff00ff, 
+    transparent: true, 
+    opacity: 0.9 
+});
+const diamond = new THREE.Mesh(diamondGeo, diamondMat);
+logoGroup.add(diamond);
+
+// Top pyramid
+const pyramidGeo = new THREE.ConeGeometry(0.2, 0.4, 4);
+const pyramidMat = new THREE.MeshBasicMaterial({ 
+    color: 0x00eaff, 
+    transparent: true, 
+    opacity: 0.9 
+});
+const pyramid = new THREE.Mesh(pyramidGeo, pyramidMat);
+pyramid.position.y = 0.5;
+logoGroup.add(pyramid);
+
+// Bottom pyramid
+const pyramid2 = new THREE.Mesh(pyramidGeo, pyramidMat);
+pyramid2.position.y = -0.5;
+pyramid2.rotation.x = Math.PI;
+logoGroup.add(pyramid2);
+
+logoGroup.position.set(0, 1.3, 0);
+scene.add(logoGroup);
+
+// 3D ROBOT MODEL
+const robotGroup = new THREE.Group();
+
+// Robot body
+const bodyGeo = new THREE.BoxGeometry(0.4, 0.6, 0.3);
+const bodyMat = new THREE.MeshPhongMaterial({ color: 0x2a4a6a, shininess: 100 });
+const body = new THREE.Mesh(bodyGeo, bodyMat);
+robotGroup.add(body);
+
+// Robot head
+const headGeo = new THREE.BoxGeometry(0.35, 0.3, 0.25);
+const headMat = new THREE.MeshPhongMaterial({ color: 0x3a5a7a, shininess: 100 });
+const head = new THREE.Mesh(headGeo, headMat);
+head.position.y = 0.5;
+robotGroup.add(head);
+
+// Robot eyes (glowing)
+const eyeGeo = new THREE.SphereGeometry(0.05, 16, 16);
+const eyeMat = new THREE.MeshBasicMaterial({ color: 0x00eaff });
+const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+leftEye.position.set(-0.08, 0.52, 0.13);
+robotGroup.add(leftEye);
+
+const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+rightEye.position.set(0.08, 0.52, 0.13);
+robotGroup.add(rightEye);
+
+// Robot antenna
+const antennaGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.3);
+const antennaMat = new THREE.MeshBasicMaterial({ color: 0x888888 });
+const antenna = new THREE.Mesh(antennaGeo, antennaMat);
+antenna.position.set(0, 0.75, 0);
+robotGroup.add(antenna);
+
+// Antenna tip (glowing)
+const tipGeo = new THREE.SphereGeometry(0.04, 16, 16);
+const tipMat = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+const tip = new THREE.Mesh(tipGeo, tipMat);
+tip.position.set(0, 0.9, 0);
+robotGroup.add(tip);
+
+// Robot arms
+const armGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.4);
+const armMat = new THREE.MeshPhongMaterial({ color: 0x2a4a6a });
+const leftArm = new THREE.Mesh(armGeo, armMat);
+leftArm.position.set(-0.3, 0.1, 0);
+leftArm.rotation.z = 0.3;
+robotGroup.add(leftArm);
+
+const rightArm = new THREE.Mesh(armGeo, armMat);
+rightArm.position.set(0.3, 0.1, 0);
+rightArm.rotation.z = -0.3;
+robotGroup.add(rightArm);
+
+// Robot base
+const baseGeo = new THREE.CylinderGeometry(0.3, 0.35, 0.1, 32);
+const baseMat = new THREE.MeshPhongMaterial({ color: 0x1a2a3a });
+const base = new THREE.Mesh(baseGeo, baseMat);
+base.position.y = -0.35;
+robotGroup.add(base);
+
+// Position robot
+robotGroup.position.set(1.5, 0, 0);
+robotGroup.scale.set(0.9, 0.9, 0.9);
+scene.add(robotGroup);
+
+// Ambient particles
+const particlesGeo = new THREE.BufferGeometry();
+const positions = new Float32Array(500 * 3);
+for (let i = 0; i < 1500; i++) {
+    positions[i] = (Math.random() - 0.5) * 15;
+}
+particlesGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+const particlesMat = new THREE.PointsMaterial({
+    size: 0.03,
+    color: 0x00eaff,
+    transparent: true,
+    opacity: 0.8
+});
+const particles = new THREE.Points(particlesGeo, particlesMat);
+scene.add(particles);
+
+// Hologram rings
+const holoRings = [];
+for (let i = 0; i < 3; i++) {
+    const ringGeo = new THREE.TorusGeometry(1.2 + i * 0.3, 0.02, 16, 100);
+    const ringMat = new THREE.MeshBasicMaterial({ 
+        color: i % 2 === 0 ? 0x00eaff : 0xff00ff,
+        transparent: true, 
+        opacity: 0.3 - i * 0.08
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.y = 1.3;
+    ring.rotation.x = Math.PI / 2;
+    ring.userData = { rotSpeed: 0.002 * (i + 1), direction: i % 2 === 0 ? 1 : -1 };
+    holoRings.push(ring);
+    scene.add(ring);
+}
+
+// Animation loop
+function animate3D() {
+    requestAnimationFrame(animate3D);
+    
+    const time = Date.now() * 0.001;
+    
+    // Animate logo
+    logoGroup.rotation.y += 0.01;
+    logoGroup.rotation.x = Math.sin(time * 0.5) * 0.2;
+    diamond.rotation.y += 0.02;
+    diamond.rotation.x += 0.01;
+    pyramid.rotation.y += 0.02;
+    pyramid2.rotation.y -= 0.02;
+    
+    // Pulse torus
+    torus.scale.setScalar(1 + Math.sin(time * 2) * 0.05);
+    torus2.scale.setScalar(1 + Math.sin(time * 2 + Math.PI) * 0.05);
+    
+    // Animate robot
+    robotGroup.rotation.y += 0.005;
+    robotGroup.position.y = Math.sin(time * 0.8) * 0.15;
+    leftArm.rotation.z = 0.3 + Math.sin(time * 1.5) * 0.1;
+    rightArm.rotation.z = -0.3 - Math.sin(time * 1.5) * 0.1;
+    
+    // Glowing effects
+    tip.material.color.setHSL((time * 0.5) % 1, 1, 0.5);
+    leftEye.material.color.setHSL((time * 0.3) % 1, 1, 0.5);
+    rightEye.material.color.setHSL((time * 0.3) % 1, 1, 0.5);
+    
+    // Animate rings
+    holoRings.forEach((ring) => {
+        ring.rotation.z += ring.userData.rotSpeed * ring.userData.direction;
+    });
+    
+    // Animate particles
+    particles.rotation.y += 0.0008;
+    particles.rotation.x = Math.sin(time * 0.2) * 0.1;
+    
+    renderer.render(scene, camera);
+}
+animate3D();
+
+// Handle resize
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// AI Voice greeting
+function speakWelcome() {
+    if ('speechSynthesis' in window) {
+        const msg = new SpeechSynthesisUtterance("Welcome to Smart Campus Dashboard");
+        msg.pitch = 1.2;
+        msg.rate = 1;
+        msg.volume = 1;
+        const voices = speechSynthesis.getVoices();
+        if (voices.length > 0) {
+            msg.voice = voices.find(v => v.lang.includes('en')) || voices[0];
+        }
+        speechSynthesis.speak(msg);
+    }
+}
+
+// Trigger on load
+window.onload = () => {
+    setTimeout(() => {
+        if ('speechSynthesis' in window) {
+            speechSynthesis.cancel();
+            speakWelcome();
+        }
+    }, 800);
+};
+
+// Trigger on click
+document.addEventListener('click', function() {
+    if ('speechSynthesis' in window && !speechSynthesis.speaking) {
+        speakWelcome();
+    }
+}, { once: true });
+
+/* ============================================================
+   PARALLAX LAYERS
+============================================================ */
+document.addEventListener("mousemove", (e)=>{
+    let x = (e.clientX / innerWidth) - 0.5;
+    let y = (e.clientY / innerHeight) - 0.5;
+    document.querySelectorAll(".parallax-layer").forEach((layer, i)=>{
+        const depth = (i+1)*20;
+        layer.style.transform = `translate(${x * depth}px, ${y * depth}px)`;
+    });
+});
+
+/* ============================================================
+   LOTTIE MASCOT
+============================================================ */
+lottie.loadAnimation({
+    container: document.getElementById("mascot"),
+    renderer: "svg",
+    loop: true,
+    autoplay: true,
+    path: "https://assets2.lottiefiles.com/packages/lf20_touohxv0.json"
+});
+
+/* ============================================================
+   PASSWORD TOGGLE
+============================================================ */
+function togglePassword(){
+    let p = document.getElementById("password");
+    p.type = p.type === "password" ? "text" : "password";
+}
+
+/* ============================================================
+   LOGIN LOGIC
+============================================================ */
+function loginUser(e){
+    const btn = e.target;
+    const rect = btn.getBoundingClientRect();
+    const ripple = document.createElement("span");
+
+    ripple.style.left = (e.clientX - rect.left) + "px";
+    ripple.style.top = (e.clientY - rect.top) + "px";
+    ripple.className = "ripple";
+    btn.appendChild(ripple);
+
+    setTimeout(() => ripple.remove(), 600);
+
+    /* LOGIN LOGIC */
+    let email = document.getElementById("email").value;
+    let pass = document.getElementById("password").value;
+    let msg = document.getElementById("msgBox");
+    let loading = document.getElementById("loading");
+
+    // Show loading
+    btn.style.display = "none";
+    loading.style.display = "block";
+
+    // Simulate authentication delay
+    setTimeout(() => {
+        if(email === "admin@smart.com" && pass === "12345"){
+            // Store session
+            sessionStorage.setItem("smartcampus_logged_in", "true");
+            sessionStorage.setItem("smartcampus_user", email);
+            sessionStorage.setItem("smartcampus_login_time", new Date().toISOString());
+            
+            // Success - redirect to dashboard
+            window.location.href = "index.html";
+        } else {
+            // Show error
+            msg.style.display = "block";
+            btn.style.display = "block";
+            loading.style.display = "none";
+            
+            // Shake animation
+            btn.style.animation = "shake 0.5s";
+            setTimeout(() => btn.style.animation = "", 500);
+        }
+    }, 1500);
+}
+
+// Add shake animation
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20%, 60% { transform: translateX(-10px); }
+        40%, 80% { transform: translateX(10px); }
+    }
+`;
+document.head.appendChild(style);
+
+// Handle Enter key
+document.getElementById("password").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        loginUser({ 
+            target: document.querySelector(".login-btn"), 
+            clientX: event.clientX, 
+            clientY: event.clientY 
+        });
+    }
+});
+
+document.getElementById("email").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        document.getElementById("password").focus();
+    }
+});
+</script>
+
+</body>
+</html>
